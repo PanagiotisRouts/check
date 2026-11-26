@@ -1,0 +1,142 @@
+package hellofx;
+
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.GridPane;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+public class Controller1 {
+
+    @FXML private Label label;
+    @FXML private Label counterLabel;
+    @FXML private Label statusLabel;
+    @FXML private GridPane gridPane;
+    @FXML private Button button1, button2, button3, button4, button5, button6, button7, button8;
+
+    private int clickCount = 0;
+    private boolean gameWon = false;
+
+    private int emptyRow = 2;
+    private int emptyCol = 2;
+
+    public void initialize() {
+        counterLabel.setText("Μετρητής: 0");
+        statusLabel.setText("Παιχνίδι σε εξέλιξη...");
+        
+        shufflePuzzle();
+    }
+
+    @FXML
+    private void onButtonClick(ActionEvent event) {
+        if (gameWon) return;
+
+        Button clickedButton = (Button) event.getSource();
+
+        int currentCol = getColumn(clickedButton);
+        int currentRow = getRow(clickedButton);
+
+
+        int rowDist = Math.abs(currentRow - emptyRow);
+        int colDist = Math.abs(currentCol - emptyCol);
+
+
+        boolean isNear = (rowDist + colDist == 1);
+
+        if (isNear) {
+            int oldRow = currentRow;
+            int oldCol = currentCol;
+
+
+            GridPane.setColumnIndex(clickedButton, emptyCol);
+            GridPane.setRowIndex(clickedButton, emptyRow);
+
+
+            emptyRow = oldRow;
+            emptyCol = oldCol;
+
+            clickCount++;
+            counterLabel.setText("Μετρητής: " + clickCount);
+            statusLabel.setText("");
+
+
+            if (checkWinCondition()) {
+                gameWon = true;
+                statusLabel.setText("🎉 Συγχαρητήρια! Το παζλ λύθηκε σε " + clickCount + " κινήσεις!");
+            }
+        } else {
+            statusLabel.setText("Μπλοκαρισμένο!");
+        }
+    }
+
+    // Μέθοδος για τυχαίο ανακάτεμα κάνοντας έγκυρες κινήσεις από το τέλος
+    private void shufflePuzzle() {
+        Random rand = new Random();
+        Button[] buttons = {button1, button2, button3, button4, button5, button6, button7, button8};
+
+        // Κάνουμε 100 τυχαίες νόμιμες κινήσεις προς τα πίσω για να ανακατευτεί σωστά
+        for (int i = 0; i < 100; i++) {
+            List<Button> validButtons = new ArrayList<>();
+
+            // Βρίσκουμε ποια κουμπιά είναι δίπλα στο κενό
+            for (Button btn : buttons) {
+                int r = getRow(btn);
+                int c = getColumn(btn);
+                if (Math.abs(r - emptyRow) + Math.abs(c - emptyCol) == 1) {
+                    validButtons.add(btn);
+                }
+            }
+
+            // Επιλέγουμε ένα τυχαία από τα γειτονικά και το μετακινούμε στο κενό
+            if (!validButtons.isEmpty()) {
+                Button randomBtn = validButtons.get(rand.nextInt(validButtons.size()));
+                int r = getRow(randomBtn);
+                int c = getColumn(randomBtn);
+
+                GridPane.setColumnIndex(randomBtn, emptyCol);
+                GridPane.setRowIndex(randomBtn, emptyRow);
+
+                emptyRow = r;
+                emptyCol = c;
+            }
+        }
+        clickCount = 0; // Μηδενισμός μετρητή μετά το ανακάτεμα
+    }
+
+    @FXML 
+    private void onNewGameClick(ActionEvent event) {
+    clickCount = 0;
+    counterLabel.setText("Μετρητής: 0");
+
+    gameWon = false;
+    statusLabel.setText("");
+
+    shufflePuzzle();
+    }
+
+    // Έλεγχος αν όλα τα κουμπιά επέστρεψαν στις αρχικές τους θέσεις (1 έως 8)
+    private boolean checkWinCondition() {
+        return getRow(button1) == 0 && getColumn(button1) == 0 &&
+               getRow(button2) == 0 && getColumn(button2) == 1 &&
+               getRow(button3) == 0 && getColumn(button3) == 2 &&
+               getRow(button4) == 1 && getColumn(button4) == 0 &&
+               getRow(button5) == 1 && getColumn(button5) == 1 &&
+               getRow(button6) == 1 && getColumn(button6) == 2 &&
+               getRow(button7) == 2 && getColumn(button7) == 0 &&
+               getRow(button8) == 2 && getColumn(button8) == 1;
+               // Το κενό (emptyRow == 2 && emptyCol == 2) προκύπτει αυτόματα αν όλα τα άλλα είναι σωστά!
+    }
+
+    private int getColumn(Button button) {
+        Integer col = GridPane.getColumnIndex(button);
+        return (col == null) ? 0 : col;
+    }
+
+    private int getRow(Button button) {
+        Integer row = GridPane.getRowIndex(button);
+        return (row == null) ? 0 : row;
+    }
+}
